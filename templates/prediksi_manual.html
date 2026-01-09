@@ -1,0 +1,77 @@
+{% extends 'layout.html' %}
+{% block title %}Prediksi Manusia vs Sistem{% endblock %}
+
+{% block content %}
+<h3 class="mb-4">Prediksi Manusia vs Sistem</h3>
+
+<form method="POST" class="card p-4 shadow-sm">
+    <div class="row mb-3">
+        <div class="col">
+            <label class="form-label">Jenis Kelamin</label>
+            <select name="jenis_kelamin" class="form-select" required>
+                <option>Laki-laki</option>
+                <option>Perempuan</option>
+            </select>
+        </div>
+
+        <div class="col">
+            <label class="form-label">Pendidikan</label>
+            <select name="pendidikan" class="form-select" required>
+                <option>SD</option>
+                <option>SMP</option>
+                <option>SMA</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col">
+            <label class="form-label">Pekerjaan</label>
+            <input type="text" name="pekerjaan" class="form-control" required>
+        </div>
+
+        <div class="col">
+            <label class="form-label">Jumlah Tanggungan</label>
+            <input type="number" name="jumlah_tanggungan" class="form-control" required>
+        </div>
+    </div>
+
+    <button class="btn btn-primary">
+        <i class="bi bi-calculator me-1"></i> Hitung Prediksi
+    </button>
+</form>
+
+{% if hasil_sistem %}
+<div class="card mt-4 shadow-sm">
+    <div class="card-body">
+        <h5>Hasil Prediksi</h5>
+        <table class="table table-bordered">
+            <tr>
+                <th>Metode</th>
+                <th>Hasil</th>
+            </tr>
+            <tr>
+                <td>Sistem (Naive Bayes)</td>
+                <td><b>{{ hasil_sistem }}</b></td>
+            </tr>
+            <tr>
+                <td>Manusia</td>
+                <td><b>{{ hasil_manusia }}</b></td>
+            </tr>
+        </table>
+
+        <p><b>Probabilitas YA (Sistem):</b> {{ probabilitas }}</p>
+
+        {% if hasil_sistem == hasil_manusia %}
+        <div class="alert alert-success">
+            ✔ Hasil sistem sesuai dengan prediksi manusia
+        </div>
+        {% else %}
+        <div class="alert alert-warning">
+            ⚠ Hasil sistem berbeda dengan prediksi manusia
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

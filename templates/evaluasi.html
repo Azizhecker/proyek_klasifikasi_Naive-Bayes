@@ -1,0 +1,88 @@
+{% extends 'layout.html' %}
+
+{% block title %}Evaluasi Model{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h3 mb-4 text-gray-800">Hasil Evaluasi Model</h1>
+    <p class="mb-4">
+        Hasil ini didapat dari pengujian model Naïve Bayes terhadap <b>10% data uji</b>
+        (dari total data) dengan <b>random_state=42</b>.
+    </p>
+
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Akurasi Model</h6>
+                </div>
+                <div class="card-body text-center">
+                    <h1 class="display-4 fw-bold text-success">{{ metrics.accuracy }}</h1>
+                    <p class="mb-0 fs-5">Tingkat Akurasi</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Laporan Klasifikasi (Classification Report)</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped text-center" width="100%" cellspacing="0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Kelas</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1-Score</th>
+                            <th>Support</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if metrics.report['TIDAK'] %}
+                        <tr>
+                            <td><b>TIDAK</b> (Tidak Layak)</td>
+                            <td>{{ metrics.report['TIDAK'].precision | round(2) }}</td>
+                            <td>{{ metrics.report['TIDAK'].recall | round(2) }}</td>
+                            <td>{{ metrics.report['TIDAK']['f1-score'] | round(2) }}</td>
+                            <td>{{ metrics.report['TIDAK'].support }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if metrics.report['YA'] %}
+                        <tr>
+                            <td><b>YA</b> (Layak)</td>
+                            <td>{{ metrics.report['YA'].precision | round(2) }}</td>
+                            <td>{{ metrics.report['YA'].recall | round(2) }}</td>
+                            <td>{{ metrics.report['YA']['f1-score'] | round(2) }}</td>
+                            <td>{{ metrics.report['YA'].support }}</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                    <tfoot class="table-secondary fw-bold">
+                        {% if metrics.report['macro avg'] %}
+                        <tr>
+                            <td>Macro Avg</td>
+                            <td>{{ metrics.report['macro avg'].precision | round(2) }}</td>
+                            <td>{{ metrics.report['macro avg'].recall | round(2) }}</td>
+                            <td>{{ metrics.report['macro avg']['f1-score'] | round(2) }}</td>
+                            <td>{{ metrics.report['macro avg'].support }}</td>
+                        </tr>
+                        {% endif %}
+                        {% if metrics.report['weighted avg'] %}
+                        <tr>
+                            <td>Weighted Avg</td>
+                            <td>{{ metrics.report['weighted avg'].precision | round(2) }}</td>
+                            <td>{{ metrics.report['weighted avg'].recall | round(2) }}</td>
+                            <td>{{ metrics.report['weighted avg']['f1-score'] | round(2) }}</td>
+                            <td>{{ metrics.report['weighted avg'].support }}</td>
+                        </tr>
+                        {% endif %}
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

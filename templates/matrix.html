@@ -1,0 +1,23 @@
+{% extends 'layout.html' %}
+
+{% block title %}Confusion Matrix{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h3 mb-4 text-gray-800">Confusion Matrix</h1>
+    <p class="mb-4">
+        Diagram ini memvisualisasikan performa model pada <b>10% data uji</b>.
+    </p>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Diagram Confusion Matrix</h6>
+        </div>
+        <div class="card-body text-center p-4">
+            <img src="{{ url_for('static', filename='confusion_matrix_baru.png') }}" 
+                 class="img-fluid border rounded" 
+                 alt="Confusion Matrix Hasil Prediksi">
+        </div>
+    </div>
+</div>
+{% endblock %}

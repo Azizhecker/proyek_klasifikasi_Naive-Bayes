@@ -1,0 +1,10 @@
+flask
+flask-sqlalchemy
+flask-bcrypt
+mysql-connector-python
+pandas
+numpy
+scikit-learn
+joblib
+matplotlib
+seaborn

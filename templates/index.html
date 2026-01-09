@@ -1,0 +1,131 @@
+{% extends 'layout.html' %}
+
+{% block title %}Dashboard Prediksi{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+    <h1 class="h3 mb-4 text-gray-800">Klasifikasi Bantuan Sosial Warga</h1>
+    <p class="mb-4">
+        Selamat datang, **{{ username }}**! Silakan isi form di bawah ini untuk memprediksi status kelayakan bantuan sosial (PKH/BPNT)
+        menggunakan metode Naïve Bayes.
+    </p>
+
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Form Input Data Warga</h6>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('predict') }}">
+                        <div class="mb-3">
+                            <label for="jenis_kelamin" class="form-label">Jenis Kelamin</label>
+                            <select class="form-select" id="jenis_kelamin" name="jenis_kelamin" required>
+                                <option value="" disabled {% if not form_data %}selected{% endif %}>-- Pilih Jenis Kelamin --</option>
+                                <option value="LAKI-LAKI" {% if form_data and form_data.jenis_kelamin == 'LAKI-LAKI' %}selected{% endif %}>Laki-laki</option>
+                                <option value="PEREMPUAN" {% if form_data and form_data.jenis_kelamin == 'PEREMPUAN' %}selected{% endif %}>Perempuan</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="pendidikan" class="form-label">Pendidikan Terakhir</label>
+                            <select class="form-select" id="pendidikan" name="pendidikan" required>
+                                <option value="" disabled {% if not form_data %}selected{% endif %}>-- Pilih Pendidikan --</option>
+                                <option value="SLTA/SEDERAJAT" {% if form_data and form_data.pendidikan == 'SLTA/SEDERAJAT' %}selected{% endif %}>SLTA/SEDERAJAT</option>
+                                <option value="AKADEMI/DIPLOMA III/SARAJANA MUDA" {% if form_data and form_data.pendidikan == 'AKADEMI/DIPLOMA III/SARAJANA MUDA' %}selected{% endif %}>AKADEMI/DIPLOMA III/SARAJANA MUDA</option>
+                                <option value="SLTP/SEDERAJAT" {% if form_data and form_data.pendidikan == 'SLTP/SEDERAJAT' %}selected{% endif %}>SLTP/SEDERAJAT</option>
+                                <option value="TAMAT SD/SEDERAJAT" {% if form_data and form_data.pendidikan == 'TAMAT SD/SEDERAJAT' %}selected{% endif %}>TAMAT SD/SEDERAJAT</option>
+                                <option value="DIPLOMA IV/STRATA I" {% if form_data and form_data.pendidikan == 'DIPLOMA IV/STRATA I' %}selected{% endif %}>DIPLOMA IV/STRATA I</option>
+                                <option value="DIPLOMA I/II" {% if form_data and form_data.pendidikan == 'DIPLOMA I/II' %}selected{% endif %}>DIPLOMA I/II</option>
+                                <option value="AKADEMI/DIPLOMA III/S. MUDA" {% if form_data and form_data.pendidikan == 'AKADEMI/DIPLOMA III/S. MUDA' %}selected{% endif %}>AKADEMI/DIPLOMA III/S. MUDA</option>
+                                <option value="TIDAK TAMAT SD/SEDERAJAT" {% if form_data and form_data.pendidikan == 'TIDAK TAMAT SD/SEDERAJAT' %}selected{% endif %}>TIDAK TAMAT SD/SEDERAJAT</option>
+                                <option value="BELUM TAMAT SD/SEDERAJAT" {% if form_data and form_data.pendidikan == 'BELUM TAMAT SD/SEDERAJAT' %}selected{% endif %}>BELUM TAMAT SD/SEDERAJAT</option>
+                                <option value="TIDAK/BELUM SEKOLAH" {% if form_data and form_data.pendidikan == 'TIDAK/BELUM SEKOLAH' %}selected{% endif %}>TIDAK/BELUM SEKOLAH</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="pekerjaan" class="form-label">Pekerjaan</label>
+                            <select class="form-select" id="pekerjaan" name="pekerjaan" required>
+                                <option value="" disabled {% if not form_data %}selected{% endif %}>-- Pilih Pekerjaan --</option>
+                                <option value="MENGURUS RUMAH TANGGA" {% if form_data and form_data.pekerjaan == 'MENGURUS RUMAH TANGGA' %}selected{% endif %}>MENGURUS RUMAH TANGGA</option>
+                                <option value="KARYAWAN HONORER" {% if form_data and form_data.pekerjaan == 'KARYAWAN HONORER' %}selected{% endif %}>KARYAWAN HONORER</option>
+                                <option value="BURUH HARIAN LEPAS" {% if form_data and form_data.pekerjaan == 'BURUH HARIAN LEPAS' %}selected{% endif %}>BURUH HARIAN LEPAS</option>
+                                <option value="WIRASWASTA" {% if form_data and form_data.pekerjaan == 'WIRASWASTA' %}selected{% endif %}>WIRASWASTA</option>
+                                <option value="BELUM/TIDAK BEKERJA" {% if form_data and form_data.pekerjaan == 'BELUM/TIDAK BEKERJA' %}selected{% endif %}>BELUM/TIDAK BEKERJA</option>
+                                <option value="PETANI/PEKEBUN" {% if form_data and form_data.pekerjaan == 'PETANI/PEKEBUN' %}selected{% endif %}>PETANI/PEKEBUN</option>
+                                <option value="PEMBANTU RUMAH TANGGA" {% if form_data and form_data.pekerjaan == 'PEMBANTU RUMAH TANGGA' %}selected{% endif %}>PEMBANTU RUMAH TANGGA</option>
+                                <option value="GURU" {% if form_data and form_data.pekerjaan == 'GURU' %}selected{% endif %}>GURU</option>
+                                <option value="PEDAGANG" {% if form_data and form_data.pekerjaan == 'PEDAGANG' %}selected{% endif %}>PEDAGANG</option>
+                                <option value="SOPIR" {% if form_data and form_data.pekerjaan == 'SOPIR' %}selected{% endif %}>SOPIR</option>
+                                <option value="PELAJAR/MAHASISWA" {% if form_data and form_data.pekerjaan == 'PELAJAR/MAHASISWA' %}selected{% endif %}>PELAJAR/MAHASISWA</option>
+                                <option value="TENTARA NASIONAL INDONESIA (TNI)" {% if form_data and form_data.pekerjaan == 'TENTARA NASIONAL INDONESIA (TNI)' %}selected{% endif %}>TENTARA NASIONAL INDONESIA (TNI)</option>
+                                <option value="KEPOLISIAN RI" {% if form_data and form_data.pekerjaan == 'KEPOLISIAN RI' %}selected{% endif %}>KEPOLISIAN RI</option>
+                                <option value="PEGAWAI NEGERI SIPIL" {% if form_data and form_data.pekerjaan == 'PEGAWAI NEGERI SIPIL' %}selected{% endif %}>PEGAWAI NEGERI SIPIL</option>
+                                <option value="TRANSPORTASI" {% if form_data and form_data.pekerjaan == 'TRANSPORTASI' %}selected{% endif %}>TRANSPORTASI</option>
+                                <option value="KARYAWAN SWASTA" {% if form_data and form_data.pekerjaan == 'KARYAWAN SWASTA' %}selected{% endif %}>KARYAWAN SWASTA</option>
+                                <option value="PENSIUNAN" {% if form_data and form_data.pekerjaan == 'PENSIUNAN' %}selected{% endif %}>PENSIUNAN</option>
+                                <option value="TUKANG KAYU" {% if form_data and form_data.pekerjaan == 'TUKANG KAYU' %}selected{% endif %}>TUKANG KAYU</option>
+                                <option value="KARYAWAN BUMN" {% if form_data and form_data.pekerjaan == 'KARYAWAN BUMN' %}selected{% endif %}>KARYAWAN BUMN</option>
+                                <option value="TENTARA NASIONAL INDONESIA" {% if form_data and form_data.pekerjaan == 'TENTARA NASIONAL INDONESIA' %}selected{% endif %}>TENTARA NASIONAL INDONESIA</option>
+                                <option value="BIDAN" {% if form_data and form_data.pekerjaan == 'BIDAN' %}selected{% endif %}>BIDAN</option>
+                                <option value="MEKANIK" {% if form_data and form_data.pekerjaan == 'MEKANIK' %}selected{% endif %}>MEKANIK</option>
+                                <option value="PEGAWAI NEGERI SIPIL (PNS)" {% if form_data and form_data.pekerjaan == 'PEGAWAI NEGERI SIPIL (PNS)' %}selected{% endif %}>PEGAWAI NEGERI SIPIL (PNS)</option>
+                                <option value="PERDAGANGAN" {% if form_data and form_data.pekerjaan == 'PERDAGANGAN' %}selected{% endif %}>PERDAGANGAN</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="jumlah_tanggungan" class="form-label">Jumlah Tanggungan</label>
+                            <input type="number" class="form-control" id="jumlah_tanggungan" name="jumlah_tanggungan" min="0" max="7" 
+                                   value="{{ form_data.jumlah_tanggungan | default(0) }}" required>
+                        </div>
+
+                        <hr>
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-robot me-2"></i>
+                            Prediksi Kelayakan
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Hasil Prediksi Model</h6>
+                </div>
+                <div class="card-body text-center">
+                    {% if prediction_result %}
+                        <h4 class="mb-3">Status Prediksi:</h4>
+                        {% if prediction_result == 'YA' %}
+                            <div class="alert alert-success p-4">
+                                <h1 class="display-4 fw-bold">LAYAK (YA)</h1>
+                                <p class="mb-0 fs-5">Warga diprediksi **layak** menerima bantuan.</p>
+                            </div>
+                        {% else %}
+                             <div class="alert alert-danger p-4">
+                                <h1 class="display-4 fw-bold">TIDAK LAYAK</h1>
+                                <p class="mb-0 fs-5">Warga diprediksi **tidak layak** menerima bantuan.</p>
+                            </div>
+                        {% endif %}
+                        
+                        <hr>
+                        <h5 class="mt-4">Tingkat Keyakinan Model:</h5>
+                        <p class="fs-3 fw-bold text-primary">{{ prediction_prob }}</p>
+                        <small class="text-muted">(Probabilitas untuk hasil "YA")</small>
+
+                    {% else %}
+                        <div class="text-center p-5">
+                            <i class="bi bi-card-checklist" style="font-size: 4rem; color: #ccc;"></i>
+                            <p class="mt-3 text-muted">Hasil prediksi akan muncul di sini setelah Anda mengirimkan data.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
