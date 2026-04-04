@@ -1,10 +1,9 @@
-flask
-flask-sqlalchemy
-flask-bcrypt
-mysql-connector-python
+Flask
+Flask-SQLAlchemy
+Flask-Bcrypt
+PyMySQL
+certifi
+joblib
+scikit-learn
 pandas
 numpy
-scikit-learn
-joblib
-matplotlib
-seaborn
