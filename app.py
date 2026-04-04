@@ -1,3 +1,5 @@
+import os
+import certifi # Library tambahan untuk mengatasi masalah SSL lintas OS (Windows/Linux)
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from flask_sqlalchemy import SQLAlchemy
 from flask_bcrypt import Bcrypt
@@ -9,10 +11,43 @@ import json
 # --- Konfigurasi Aplikasi ---
 app = Flask(__name__)
 
-# [PASTIKAN INI SUDAH BENAR] Ganti 'root' dan '' dengan username & password MySQL Anda
-app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+mysqlconnector://root:@localhost/db_klasifikasi_pkh'
-app.config['SECRET_KEY'] = 'kunci-rahasia-super-aman-ganti-ini' 
+# 1. SECRET KEY: Mengambil dari Environment Variable (Aman untuk Vercel)
+# Jika tidak ada (misal di lokal), gunakan kunci fallback
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'kunci-rahasia-super-aman-ganti-ini')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+# 2. DATABASE URL: Mengambil dari Environment Variable
+db_url = os.environ.get('DATABASE_URL')
+
+if db_url:
+    # Memastikan driver yang digunakan adalah pymysql (paling stabil untuk Vercel)
+    if db_url.startswith("mysql://"):
+        db_url = db_url.replace("mysql://", "mysql+pymysql://", 1)
+    elif "mysqlconnector" in db_url:
+        db_url = db_url.replace("mysqlconnector", "pymysql")
+else:
+    # Fallback jika dijalankan di lokal tanpa Environment Variable
+    print("WARNING: DATABASE_URL tidak ditemukan. Mencoba menggunakan koneksi lokal.")
+    # Silakan ubah bagian ini jika password root lokal Anda bukan kosong
+    db_url = 'mysql+pymysql://root:@localhost/db_klasifikasi_pkh'
+
+app.config['SQLALCHEMY_DATABASE_URI'] = db_url
+
+# 3. KONFIGURASI ENGINE: Menangani Serverless (Vercel) & SSL (TiDB Cloud)
+engine_options = {
+    "pool_pre_ping": True, # Memeriksa koneksi sebelum digunakan (mencegah error MySQL gone away)
+    "pool_recycle": 300,   # Me-refresh koneksi setiap 5 menit
+}
+
+# Jika URL mengarah ke TiDB Cloud, otomatis aktifkan SSL dengan certifi
+if db_url and "tidbcloud" in db_url:
+    engine_options["connect_args"] = {
+        "ssl": {
+            "ca": certifi.where() # Otomatis mencari path sertifikat yang benar baik di Windows maupun Vercel
+        }
+    }
+
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = engine_options
 
 db = SQLAlchemy(app)
 bcrypt = Bcrypt(app)
@@ -47,7 +82,6 @@ class User(db.Model):
 def home():
     if 'user_id' not in session:
         return redirect(url_for('login'))
-    # [FIX] Kirim form_data kosong sebagai default
     return render_template('index.html', username=session['username'], form_data={})
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -108,14 +142,12 @@ def prediksi_manual():
         pekerjaan = request.form['pekerjaan']
         tanggungan = int(request.form['jumlah_tanggungan'])
 
-        # Prediksi sistem
         data = pd.DataFrame([[jk, pendidikan, pekerjaan, tanggungan]],
             columns=['JENIS KELAMIN','PENDIDIKAN','PEKERJAAN','JUMLAH TANGGUNGAN']
         )
         
-        # Transformasi dan pembersihan nilai negatif (agar tidak IndexError/ValueError)
         data_enc = encoder.transform(data)
-        data_enc[data_enc < 0] = 0 # Mengubah nilai asing menjadi 0 agar tidak error
+        data_enc[data_enc < 0] = 0 
         
         hasil_sistem = model.predict(data_enc)[0]
 
@@ -123,8 +155,6 @@ def prediksi_manual():
         ya_index = np.where(model.classes_ == 'YA')[0][0]
         probabilitas = f"{proba[0][ya_index]*100:.2f}%"
 
-        # Prediksi manusia (Gunakan kata kunci yang sesuai dengan kategori di train_model.py)
-        # Contoh: Jika tanggungan banyak dan pendidikan rendah (SD/SMP)
         if tanggungan >= 3 and ('SD' in pendidikan or 'SLTP' in pendidikan):
             hasil_manusia = 'YA'
         else:
@@ -143,26 +173,19 @@ def data_processing():
     if 'user_id' not in session:
         return redirect(url_for('login'))
 
-    # 1. Load Data Mentah
-    df_raw = pd.read_csv('DATA_KOTA_LINTANG_baru.csv').head(10) # Ambil 10 data saja untuk contoh
-    
-    # Simpan versi mentah untuk ditampilkan di tabel pertama
+    df_raw = pd.read_csv('DATA_KOTA_LINTANG_baru.csv').head(10) 
     data_mentah = df_raw.copy().values.tolist()
 
-    # 2. Proses Cleaning & Feature Engineering (Simulasi train_model.py)
     df_raw['PKH'] = df_raw['PKH'].fillna(0)
     df_raw['BPNT'] = df_raw['BPNT'].fillna(0)
     df_raw['STATUS_BANTUAN'] = np.where(
         (df_raw['PKH'] == 1) | (df_raw['BPNT'] == 1), 'YA', 'TIDAK'
     )
     
-    # 3. Encoding (Mengubah ke Angka)
-    # Kita gunakan encoder yang sudah di-load di awal app.py
     features = ['JENIS KELAMIN', 'PENDIDIKAN', 'PEKERJAAN', 'JUMLAH TANGGUNGAN']
     X = df_raw[features]
     X_encoded = encoder.transform(X)
     
-    # Gabungkan hasil encoding dengan target untuk ditampilkan
     data_hasil = []
     for i in range(len(df_raw)):
         row = list(X_encoded[i]) + [df_raw['STATUS_BANTUAN'].iloc[i]]
@@ -175,7 +198,6 @@ def data_processing():
                            headers_proc=features + ['STATUS_BANTUAN'],
                            data_hasil=data_hasil)
 
-
 @app.route('/predict', methods=['POST'])
 def predict():
     if 'user_id' not in session:
@@ -187,26 +209,20 @@ def predict():
              return redirect(url_for('home'))
 
         try:
-            # ... (Kode prediksi Anda tidak berubah) ...
             jenis_kelamin = request.form['jenis_kelamin']
             pendidikan = request.form['pendidikan']
             pekerjaan = request.form['pekerjaan']
             jumlah_tanggungan = int(request.form['jumlah_tanggungan'])
 
             data_input = pd.DataFrame([[
-                jenis_kelamin, 
-                pendidikan, 
-                pekerjaan, 
-                jumlah_tanggungan
+                jenis_kelamin, pendidikan, pekerjaan, jumlah_tanggungan
             ]], columns=['JENIS KELAMIN', 'PENDIDIKAN', 'PEKERJAAN', 'JUMLAH TANGGUNGAN'])
 
             data_encoded = encoder.transform(data_input)
-            
             prediksi = model.predict(data_encoded)
             hasil_prediksi = prediksi[0] 
             
             probabilitas = model.predict_proba(data_encoded)
-            # Temukan probabilitas kelas 'YA'
             ya_index = np.where(model.classes_ == 'YA')[0][0]
             prob_ya = probabilitas[0][ya_index]
             
@@ -229,7 +245,6 @@ def evaluasi():
         return redirect(url_for('login'))
     
     try:
-        # Buka file JSON yang disimpan oleh train_model.py
         with open('evaluasi_metrics.json', 'r') as f:
             metrics = json.load(f)
     except FileNotFoundError:
@@ -247,14 +262,13 @@ def matrix():
     if 'user_id' not in session:
         return redirect(url_for('login'))
     
-    # Template ini hanya akan menampilkan gambar statis
     return render_template('matrix.html', username=session['username'])
 
 
 if __name__ == '__main__':
     print(">>> MAIN BLOCK DIJALANKAN <<<")
     with app.app_context():
+        # Hanya membuat tabel jika dijalankan secara lokal
         db.create_all()
         print("Database tables checked/created.")
     app.run(debug=True)
-
